@@ -65,7 +65,6 @@ Ignored findings, ignore reasons and user ids are left out.
 `frontend/src/api/findings.js` and `components.js` now call the real routes:
 `/vulnerability/filter/:repoId`, `/vulnerability/:id` (GET/PATCH), `/component/show/:repoId`,
 `/component/export/:repoId`. Mongo documents are mapped to what the drawer expects (`_id` → `id`).
-Fake-data mode (`VITE_USE_FAKE_API=true`) is unchanged.
 
 ## Security controls
 

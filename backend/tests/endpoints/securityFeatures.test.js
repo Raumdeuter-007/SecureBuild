@@ -35,6 +35,22 @@ async function register(role = 'viewer') {
   };
 }
 
+/** Admin adds a teammate to their organization, then the teammate signs in. */
+async function addMember(admin, role) {
+  counter += 1;
+  const email = `feature-member-${counter}@example.com`;
+  const created = await request(app).post('/api/auth/users').set(admin.auth)
+    .send({ name: `Feature Member ${counter}`, email, role });
+  if (created.status !== 201) throw new Error(JSON.stringify(created.body));
+  const login = await request(app).post('/api/auth/login').send({ email, password: created.body.password });
+  if (login.status !== 200) throw new Error(JSON.stringify(login.body));
+  return {
+    userId: login.body.user.id,
+    auth: { Authorization: `Bearer ${login.body.token}` },
+    created,
+  };
+}
+
 async function seedRepo(userId) {
   const repo = await Repo.create({
     owner: userId,
@@ -67,12 +83,16 @@ afterAll(() => {
 });
 
 describe('backend security features', () => {
-  test('registration always creates a viewer and viewers cannot mutate repo or finding data', async () => {
-    const viewer = await register('admin');
-    expect(viewer.response.body.user.role).toBe('viewer');
+  test('registration ignores a requested role and makes the user admin of a new organization; viewers cannot mutate', async () => {
+    const admin = await register('viewer');
+    expect(admin.response.body.user).toMatchObject({ role: 'admin', organizationId: expect.any(String) });
+    expect((await request(app).get('/api/auth/me').set(admin.auth)).body.user.role).toBe('admin');
+
+    const viewer = await addMember(admin, 'viewer');
+    expect(viewer.created.body.user.role).toBe('viewer');
     expect((await request(app).get('/api/auth/me').set(viewer.auth)).body.user.role).toBe('viewer');
 
-    const repo = await seedRepo(viewer.userId);
+    const repo = await seedRepo(admin.userId);
     expect((await request(app).post('/api/scan/addRepo').set(viewer.auth)
       .send({ url: 'https://github.com/acme/new-repo' })).status).toBe(403);
     expect((await request(app).patch(`/api/vulnerability/${repo.finding._id}`).set(viewer.auth)
@@ -85,8 +105,7 @@ describe('backend security features', () => {
 
   test('admin role management is audited and audit records cannot be changed or deleted', async () => {
     const admin = await register();
-    const target = await register();
-    await User.updateOne({ _id: admin.userId }, { $set: { role: 'admin' } });
+    const target = await addMember(admin, 'viewer');
 
     const changed = await request(app).patch(`/api/auth/users/${target.userId}/role`)
       .set(admin.auth).send({ role: 'analyst' });

@@ -12,7 +12,6 @@ All F2 files (`FindingDetailDrawer.jsx`, `SbomTab.jsx`, `src/components/*`, `src
 - Sign in and Create account tabs in one form with basic client-side validation (required fields, minimum 8-character password on signup).
 - Saves the returned JWT in `localStorage` under `sb_token` (which `src/api/client.js` automatically sends as `Authorization: Bearer <token>`).
 - On page load, `App.jsx` calls `getMe()` to restore the session if a token is already saved.
-- When `VITE_USE_FAKE_API=true`, quick-fill buttons for `Admin`, `Analyst`, and `Viewer` are shown so all roles can be tested easily (`viewer` is read-only).
 
 ### 2. App Shell, Repositories Page & Audit Log (`src/App.jsx`, `src/features/repos/`, `src/features/audit/`)
 - **Sidebar:** Navigation only — `Dashboard`, `Repositories` (with repo count), and `Audit log` (admins only) — plus the signed-in user and Sign out.
@@ -30,15 +29,14 @@ All F2 files (`FindingDetailDrawer.jsx`, `SbomTab.jsx`, `src/components/*`, `src
 ### 4. Scan History (`src/features/scans/ScanHistoryTab.jsx`)
 - Lists past scan runs for the selected repository with status badges (`Completed`, `Failed`, `Running`, `Queued`), commit SHA, start/finish times, findings/components counts, and error messages for failed scans.
 
-### 5. API Modules & Mock Mode (`src/api/`)
-- Added `src/api/auth.js`, `src/api/repos.js`, `src/api/scans.js`, and `src/api/audit.js` following the same `USE_FAKE_API` switch used by F2 in `findings.js` and `components.js`.
-- Mock responses live in `src/api/fake/portal.js` and match `backend/src/models/` shapes.
+### 5. API Modules (`src/api/`)
+- `src/api/auth.js`, `src/api/repos.js`, `src/api/scans.js`, and `src/api/audit.js` call the Express backend, alongside F2's `findings.js` and `components.js`.
 
 ---
 
 ## Backend Endpoints Expected (For Integration)
 
-When `VITE_USE_FAKE_API=false`, the new frontend modules call these endpoints (under `/api`):
+The frontend modules call these endpoints (under `/api`):
 
 | Action | Method & Path | Request / Expected Response |
 | :--- | :--- | :--- |
@@ -50,7 +48,7 @@ When `VITE_USE_FAKE_API=false`, the new frontend modules call these endpoints (u
 | Trigger scan | `POST /scan/refreshRepo/:repoId` | `{ message, repo, scan }` |
 | Remove repo | `DELETE /scan/:repoId` | `{ message, repo: { id, deletedAt } }` |
 | Audit log (admin) | `GET /audit?page&limit` | `{ items, page, limit, total }` |
-| Scan history | *(uses `repo.lastScan` in live mode)* | Full history list available in fake mode |
+| Scan history | *(uses `repo.lastScan`)* | Only the latest scan until a history route is added |
 
 ---
 
@@ -59,9 +57,9 @@ When `VITE_USE_FAKE_API=false`, the new frontend modules call these endpoints (u
 ```bash
 cd frontend
 npm install
-npm run dev     # runs in mock mode via .env.development.local (VITE_USE_FAKE_API=true)
+npm run dev     # http://localhost:5173, proxies /api to the backend
 npm run build   # production build check
 npm test        # Vitest suite (requires Node >= 22.19.0 because of jsdom/undici)
 ```
 
-Create `frontend/.env.development.local` (git-ignored) with `VITE_USE_FAKE_API=true` for mock mode, or `VITE_USE_FAKE_API=false` to connect to the live Express backend on port `4000`.
+Run the Express backend on port `4000` first; the Vite dev server proxies `/api` to it.

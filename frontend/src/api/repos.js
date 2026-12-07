@@ -1,6 +1,5 @@
-import { request, USE_FAKE_API } from './client.js';
+import { request } from './client.js';
 
-const fake = () => import('./fake/portal.js');
 
 // Matches the backend validation rule in backend/src/models/Repo.js and scanValidator.js.
 export const GITHUB_REPO_URL_RE = /^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/?$/;
@@ -56,7 +55,6 @@ export function validateRepoUrl(rawUrl) {
 
 /** GET /scan/fetchRepos -> { items: [...] } */
 export async function listRepos() {
-  if (USE_FAKE_API) return (await fake()).listRepos();
   const data = await request('/scan/fetchRepos');
   const rawItems = Array.isArray(data) ? data : data?.items || [];
   return { items: rawItems.map((r) => toRepo(r)) };
@@ -64,7 +62,6 @@ export async function listRepos() {
 
 /** POST /scan/addRepo -> normalized repo (with queued lastScan) */
 export async function addRepo({ url }) {
-  if (USE_FAKE_API) return (await fake()).addRepo({ url });
   const data = await request('/scan/addRepo', {
     method: 'POST',
     body: { url: String(url || '').trim() },
@@ -74,14 +71,12 @@ export async function addRepo({ url }) {
 
 /** DELETE /scan/:repoId -> { message, repo: { id, deletedAt } } (soft delete on the backend) */
 export async function deleteRepo(repoId) {
-  if (USE_FAKE_API) return (await fake()).deleteRepo(repoId);
   const data = await request(`/scan/${encodeURIComponent(repoId)}`, { method: 'DELETE' });
   return { deleted: true, id: String(data?.repo?.id ?? repoId) };
 }
 
 /** POST /scan/refreshRepo/:repoId -> normalized scan object */
 export async function triggerScan(repoId) {
-  if (USE_FAKE_API) return (await fake()).triggerScan(repoId);
   const data = await request(`/scan/refreshRepo/${encodeURIComponent(repoId)}`, { method: 'POST' });
   return toScan(data?.scan || data);
 }

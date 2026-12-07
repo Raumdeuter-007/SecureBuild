@@ -1,7 +1,6 @@
-// Real-mode (VITE_USE_FAKE_API not "true") calls of the F2 API modules:
+// Calls of the F2 API modules against the backend:
 // right backend paths, auth header, and Mongo documents turned into UI shapes.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { USE_FAKE_API } from './client.js';
 import { exportVulnerabilityReport, getFinding, listFindings, toFinding, updateFinding } from './findings.js';
 import { exportSbom, listComponents } from './components.js';
 
@@ -23,7 +22,7 @@ afterEach(() => {
 const calledUrl = () => fetchMock.mock.calls[0][0];
 const calledInit = () => fetchMock.mock.calls[0][1];
 
-describe.skipIf(USE_FAKE_API)('F2 API modules against the real backend', () => {
+describe('F2 API modules against the real backend', () => {
   it('lists findings from /vulnerability/filter/:repoId with filters', async () => {
     fetchMock.mockResolvedValue(json({ items: [{ id: 'a1', vulnId: 'GHSA-1' }], total: 1, counts: {} }));
     const res = await listFindings('r1', { severity: ['critical', 'high'], status: 'open', page: 2 });

@@ -1,7 +1,6 @@
-import { apiFetch, request, USE_FAKE_API } from './client.js';
+import { apiFetch, request } from './client.js';
 import { filenameFromDisposition } from './components.js';
 
-const fake = () => import('./fake/index.js');
 
 const enc = encodeURIComponent;
 
@@ -21,20 +20,17 @@ export function toFinding(doc) {
 
 /** GET /vulnerability/filter/:repoId -> { scan, items, page, limit, total, counts } */
 export async function listFindings(repoId, params = {}) {
-  if (USE_FAKE_API) return (await fake()).listFindings(repoId, params);
   const res = await request(`/vulnerability/filter/${enc(repoId)}`, { query: params });
   return { ...res, items: (res.items || []).map(toFinding) };
 }
 
 /** GET /vulnerability/:findingId (the server fills in CVE details from cvelistV5) */
 export async function getFinding(findingId) {
-  if (USE_FAKE_API) return (await fake()).getFinding(findingId);
   return toFinding(await request(`/vulnerability/${enc(findingId)}`));
 }
 
 /** PATCH /vulnerability/:findingId  body: {status:'ignored', reason} | {status:'open'} */
 export async function updateFinding(findingId, body) {
-  if (USE_FAKE_API) return (await fake()).updateFinding(findingId, body);
   return toFinding(await request(`/vulnerability/${enc(findingId)}`, { method: 'PATCH', body }));
 }
 
@@ -43,7 +39,6 @@ export async function updateFinding(findingId, body) {
  * Returns { blob, filename }.
  */
 export async function exportVulnerabilityReport(repoId, format = 'json') {
-  if (USE_FAKE_API) return (await fake()).exportVulnerabilityReport(repoId, format);
   const res = await apiFetch(`/vulnerability/export/${enc(repoId)}`, {
     query: { format },
     headers: { Accept: format === 'pdf' ? 'application/pdf' : 'application/json' },
