@@ -1,7 +1,6 @@
-import { request, getToken, USE_FAKE_API } from './client.js';
+import { request, getToken } from './client.js';
 
 const TOKEN_KEY = 'sb_token';
-const fake = () => import('./fake/portal.js');
 
 /**
  * Normalize a user object from the backend.
@@ -40,9 +39,7 @@ export function clearToken() {
  */
 export async function login({ email, password }) {
   const payload = { email: String(email || '').trim(), password: String(password || '') };
-  const data = USE_FAKE_API
-    ? await (await fake()).login(payload)
-    : await request('/auth/login', { method: 'POST', body: payload });
+  const data = await request('/auth/login', { method: 'POST', body: payload });
 
   if (data?.token) saveToken(data.token);
   return { ...data, user: normalizeUser(data?.user) };
@@ -58,27 +55,22 @@ export async function register({ organizationName, name, email, password }) {
     email: String(email || '').trim(),
     password: String(password || ''),
   };
-  const data = USE_FAKE_API
-    ? await (await fake()).register(payload)
-    : await request('/auth/register', { method: 'POST', body: payload });
+  const data = await request('/auth/register', { method: 'POST', body: payload });
 
   if (data?.token) saveToken(data.token);
   return { ...data, user: normalizeUser(data?.user) };
 }
 
 export async function listUsers() {
-  if (USE_FAKE_API) return (await fake()).listUsers();
   return request('/auth/users');
 }
 
 export async function createUser({ name, email, role }) {
   const payload = { name: String(name || '').trim(), email: String(email || '').trim(), role };
-  if (USE_FAKE_API) return (await fake()).createUser(payload);
   return request('/auth/users', { method: 'POST', body: payload });
 }
 
 export async function updateUserRole(userId, role) {
-  if (USE_FAKE_API) return (await fake()).updateUserRole(userId, role);
   return request(`/auth/users/${userId}/role`, { method: 'PATCH', body: { role } });
 }
 
@@ -88,7 +80,6 @@ export async function updateUserRole(userId, role) {
  */
 export async function getMe() {
   if (!getToken()) return null;
-  if (USE_FAKE_API) return normalizeUser(await (await fake()).getMe());
   const data = await request('/auth/me');
   return normalizeUser(data?.user || data);
 }

@@ -1,10 +1,8 @@
-import { apiFetch, request, USE_FAKE_API } from './client.js';
+import { apiFetch, request } from './client.js';
 
-const fake = () => import('./fake/index.js');
 
 /** GET /component/show/:repoId -> { scan, items, page, limit, total, summary } */
 export async function listComponents(repoId, params = {}) {
-  if (USE_FAKE_API) return (await fake()).listComponents(repoId, params);
   const res = await request(`/component/show/${encodeURIComponent(repoId)}`, { query: params });
   return { ...res, items: (res.items || []).map((c) => ({ ...c, id: String(c.id ?? c._id) })) };
 }
@@ -30,7 +28,6 @@ function sanitizeFilename(name) {
 
 /** GET /component/export/:repoId?format=cyclonedx -> { blob, filename } (always the latest scan) */
 export async function exportSbom(repoId, { scanId } = {}) {
-  if (USE_FAKE_API) return (await fake()).exportSbom(repoId, { scanId });
   const res = await apiFetch(`/component/export/${encodeURIComponent(repoId)}`, {
     query: { format: 'cyclonedx' },
     headers: { Accept: 'application/json' },

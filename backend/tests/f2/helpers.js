@@ -3,7 +3,7 @@ const jwt = require('jsonwebtoken');
 const mongoose = require('mongoose');
 const { MongoMemoryServer } = require('mongodb-memory-server');
 const config = require('../../src/config');
-const { User, Repo, Scan, Finding, Component } = require('../../src/models');
+const { User, Organization, Repo, Scan, Finding, Component } = require('../../src/models');
 
 /** Starts an in-memory MongoDB for the test file and empties it after each test. */
 function useDatabase() {
@@ -29,7 +29,12 @@ function useDatabase() {
 let userSeq = 0;
 async function makeUser() {
   userSeq += 1;
-  const user = await User.create({ email: `user${userSeq}@example.test`, password: 'password123', name: `User ${userSeq}`, role: 'analyst' });
+  // Each user gets their own organization: repos are shared within an org (see ownsRepo).
+  const organization = await Organization.create({ name: `Org ${userSeq}` });
+  const user = await User.create({
+    email: `user${userSeq}@example.test`, password: 'password123', name: `User ${userSeq}`, role: 'analyst',
+    organization: organization._id,
+  });
   const token = jwt.sign({ sub: String(user._id) }, config.jwt.secret, { expiresIn: '1h' });
   return { user, auth: { Authorization: `Bearer ${token}` } };
 }

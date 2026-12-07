@@ -1,14 +1,6 @@
 import { useState } from 'react';
 import { login, register } from '../../api/auth.js';
-import { USE_FAKE_API } from '../../api/client.js';
 import './LoginPage.css';
-
-// Seeded demo accounts shown only when VITE_USE_FAKE_API=true so you can test roles easily.
-const DEMO_ACCOUNTS = [
-  { label: 'Admin', email: 'admin@securebuild.dev', password: 'password123' },
-  { label: 'Analyst', email: 'analyst@securebuild.dev', password: 'password123' },
-  { label: 'Viewer', email: 'viewer@securebuild.dev', password: 'password123' },
-];
 
 /**
  * Login / Register screen shown before the main SecureBuild dashboard.
@@ -26,13 +18,6 @@ export default function LoginPage({ onAuthSuccess }) {
 
   function switchMode(nextMode) {
     setMode(nextMode);
-    setError(null);
-  }
-
-  function fillDemoAccount(account) {
-    setMode('login');
-    setEmail(account.email);
-    setPassword(account.password);
     setError(null);
   }
 
@@ -171,25 +156,6 @@ export default function LoginPage({ onAuthSuccess }) {
                 : 'Create account'}
           </button>
         </form>
-
-        {/* Quick-fill demo accounts for local fake-API development and presentation */}
-        {USE_FAKE_API && (
-          <div className="auth-demo">
-            <p className="muted auth-demo__label">Demo quick-fill (fake API mode):</p>
-            <div className="auth-demo__buttons">
-              {DEMO_ACCOUNTS.map((acc) => (
-                <button
-                  key={acc.label}
-                  type="button"
-                  className="btn btn--small"
-                  onClick={() => fillDemoAccount(acc)}
-                >
-                  {acc.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );

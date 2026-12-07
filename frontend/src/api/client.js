@@ -2,7 +2,6 @@
 // Base URL comes from VITE_API_URL (default "/api"). Errors are normalised to ApiError.
 
 export const API_BASE = (import.meta.env?.VITE_API_URL || '/api').replace(/\/+$/, '');
-export const USE_FAKE_API = import.meta.env?.VITE_USE_FAKE_API === 'true';
 
 export class ApiError extends Error {
   constructor(message, { code = 'INTERNAL_ERROR', status = 0 } = {}) {
